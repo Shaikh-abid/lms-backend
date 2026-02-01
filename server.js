@@ -17,6 +17,8 @@ const allowedOrigins = [
   "https://lms-frontend-ys2o.onrender.com",
 ];
 
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(
   cors({

@@ -53,7 +53,7 @@ exports.registerUser = async (req, res) => {
       res.cookie("token", token, {
         httpOnly: true, // Prevents client-side JS from reading the cookie
         secure: process.env.NODE_ENV === "production", // Only use HTTPS in production
-        sameSite: "strict", // CSRF protection
+        sameSite: "none", // CSRF protection
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       });
 
@@ -86,7 +86,7 @@ exports.loginUser = async (req, res) => {
       res.cookie("token", token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
+        sameSite: "none",
         maxAge: 30 * 24 * 60 * 60 * 1000,
       });
 
