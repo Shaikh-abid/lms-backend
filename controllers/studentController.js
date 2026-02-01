@@ -1,5 +1,5 @@
 const courseModal = require("../models/course.modal.js");
-const CourseProgressModal = require("../models/courseProgress.modal.js");
+const CourseProgressModal = require("../models/courseprogress.modal.js");
 
 exports.getAllStudentViewCourses = async (req, res) => {
   try {
