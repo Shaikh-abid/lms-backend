@@ -14,7 +14,7 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:8080",
-  "https://your-production-app.com",
+  "https://lms-frontend-ys2o.onrender.com",
 ];
 
 // Middleware
