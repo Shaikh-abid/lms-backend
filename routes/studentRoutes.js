@@ -8,11 +8,16 @@ const router = express.Router();
 const authMiddleware = require("../middlewares/authMiddleware");
 
 router.get("/get-all-courses", getAllStudentViewCourses);
-router.get("/get/details", authMiddleware.protect, getStudentCourseDetails);
+// Use the OPTIONAL protect middleware
+router.get(
+  "/get/details",
+  authMiddleware.protectOptional,
+  getStudentCourseDetails,
+);
 router.post(
   "/course/progress/mark-complete",
   authMiddleware.protect,
-  markLectureCompleted
+  markLectureCompleted,
 );
 
 module.exports = router;

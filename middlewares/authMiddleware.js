@@ -24,6 +24,36 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Add this new function to your auth middleware file
+exports.protectOptional = async (req, res, next) => {
+  // 1. Check for token
+  let token;
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer")
+  ) {
+    token = req.headers.authorization.split(" ")[1];
+  } else if (req.cookies.jwt) {
+    // If you use cookies
+    token = req.cookies.jwt;
+  }
+
+  // 2. If no token, just move on (Guest Mode)
+  if (!token) {
+    return next();
+  }
+
+  // 3. If token exists, verify it (Logged In Mode)
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.userId).select("-password");
+    next();
+  } catch (error) {
+    // If token is invalid, treat as guest (or you can error if you prefer strictness)
+    next();
+  }
+};
+
 // --- Admin/Instructor Only ---
 const authorize = (...roles) => {
   return (req, res, next) => {

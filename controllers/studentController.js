@@ -86,22 +86,21 @@ exports.getAllStudentViewCourses = async (req, res) => {
 exports.getStudentCourseDetails = async (req, res) => {
   try {
     const { id } = req.query;
-    const userId = req.user._id; // From your JWT middleware
 
-    // 1. Fetch the course
-    // We populate the instructor (only name/avatar) and the curriculum (lectures)
+    // FIX 1: Safely handle Guest Users
+    // If req.user exists (logged in), get ID. If not, set to null.
+    const userId = req.user ? req.user._id : null;
+
     const courseDetails = await courseModal
       .findById({ _id: id })
       .populate({
         path: "instructor",
-        select: "fullName email avatar", // Only show public info
+        select: "fullName email avatar",
       })
       .populate({
-        path: "courseContent", // Assuming you have a 'curriculum' or 'lectures' array
-        match: {
-          isPublished: true,
-        }, // IMPORTANT: Only fetch published lectures
-        select: "title isFreePreview videoUrl duration", // Hide sensitive internal IDs if needed
+        path: "courseContent",
+        match: { isPublished: true },
+        select: "title isFreePreview videoUrl duration",
       });
 
     if (!courseDetails) {
@@ -111,7 +110,6 @@ exports.getStudentCourseDetails = async (req, res) => {
       });
     }
 
-    // 2. Check if the course is active/published (Students shouldn't see draft courses)
     if (!courseDetails.isPublished) {
       return res.status(404).json({
         success: false,
@@ -119,23 +117,28 @@ exports.getStudentCourseDetails = async (req, res) => {
       });
     }
 
-    // 3. Check if the student has already purchased/enrolled
-    // This depends on how you store purchases. It might be in a 'Purchase' model or 'CourseProgress'
-    const courseProgress = await CourseProgressModal.findOne({
-      userId: userId,
-      courseId: id,
-    });
+    // FIX 2: Only check enrollment if we have a userId
+    let isEnrolled = false;
+    let progress = [];
 
-    // If progress exists, they are enrolled
-    const isEnrolled = !!courseProgress;
+    if (userId) {
+      const courseProgress = await CourseProgressModal.findOne({
+        userId: userId,
+        courseId: id,
+      });
 
-    // 4. Return the data
+      isEnrolled = !!courseProgress;
+      if (courseProgress) {
+        progress = courseProgress.completedLectures;
+      }
+    }
+
     res.status(200).json({
       success: true,
       data: {
         courseDetails,
-        isEnrolled, // Frontend uses this to show "Start Learning" vs "Buy Now"
-        progress: courseProgress ? courseProgress.completedLectures : [], // Optional: Send progress if they own it
+        isEnrolled,
+        progress,
       },
     });
   } catch (e) {
@@ -146,7 +149,6 @@ exports.getStudentCourseDetails = async (req, res) => {
     });
   }
 };
-
 
 exports.markLectureCompleted = async (req, res) => {
   try {
@@ -178,19 +180,21 @@ exports.markLectureCompleted = async (req, res) => {
 
       // 4. Calculate new progress percentage
       const course = await courseModal.findById(courseId);
-      
+
       // Calculate total lectures in the course
       let totalLectures = 0;
       if (course && course.courseContent) {
         totalLectures = course.courseContent.reduce(
-          (acc, section) => acc + (section.lectures ? section.lectures.length : 0),
-          0
+          (acc, section) =>
+            acc + (section.lectures ? section.lectures.length : 0),
+          0,
         );
       }
 
       // Avoid division by zero
       if (totalLectures > 0) {
-        progress.courseProgress = (progress.completedVideos.length / totalLectures) * 100;
+        progress.courseProgress =
+          (progress.completedVideos.length / totalLectures) * 100;
       } else {
         progress.courseProgress = 100; // If no lectures, it's complete
       }
@@ -209,7 +213,6 @@ exports.markLectureCompleted = async (req, res) => {
       message: "Lecture marked as complete",
       data: progress,
     });
-
   } catch (error) {
     console.log(error);
     res.status(500).json({
