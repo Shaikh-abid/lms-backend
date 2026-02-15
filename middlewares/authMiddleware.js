@@ -25,7 +25,7 @@ const protect = async (req, res, next) => {
 };
 
 // Add this new function to your auth middleware file
-exports.protectOptional = async (req, res, next) => {
+const protectOptional = async (req, res, next) => {
   // 1. Check for token
   let token;
   if (
@@ -66,4 +66,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, protectOptional };
